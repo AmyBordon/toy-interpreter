@@ -10,6 +10,8 @@ import interpreter.model.exp.IExp;
 import interpreter.model.exp.ReadHeapExp;
 import interpreter.model.exp.ValueExp;
 import interpreter.model.exp.VarExp;
+import interpreter.model.stmt.fileStmt.CloseRFileStmt;
+import interpreter.model.stmt.fileStmt.OpenRFileStmt;
 import interpreter.model.type.IntType;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IntValue;
@@ -137,5 +139,10 @@ class WriteHeapStmtTest {
     @Test
     void toStringShowsTheStatementInWHForm() {
         assertEquals("wH(v, 30)", new WriteHeapStmt("v", num(30)).toString());
+    }
+
+    @Test
+    void createsNoNewThread() throws MyException {
+        assertTrue(new WriteHeapStmt("v", num(30)).execute(state).isEmpty());
     }
 }

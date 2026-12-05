@@ -12,8 +12,7 @@ import interpreter.model.value.IntValue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 class VarDeclStmtTest {
     private PrgState state;
@@ -41,5 +40,10 @@ class VarDeclStmtTest {
         decl.execute(state);
         var ex = assertThrows(StatementException.class, () -> decl.execute(state));
         assertEquals("variable v is already declared", ex.getMessage());
+    }
+
+    @Test
+    void createsNoNewThread() throws MyException {
+        assertTrue(new VarDeclStmt("v",  new IntType()).execute(state).isEmpty());
     }
 }

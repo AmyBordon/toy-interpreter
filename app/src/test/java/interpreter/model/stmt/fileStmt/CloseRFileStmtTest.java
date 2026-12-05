@@ -17,8 +17,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class CloseRFileStmtTest {
     private PrgState state;
@@ -74,4 +73,11 @@ public class CloseRFileStmtTest {
 
         assertThrows(IOException.class, () -> reader.read());
     }
+
+    @Test
+    void createsNoNewThread() throws MyException {
+        new OpenRFileStmt(file()).execute(state);
+        assertTrue(new CloseRFileStmt(file()).execute(state).isEmpty());
+    }
+
 }

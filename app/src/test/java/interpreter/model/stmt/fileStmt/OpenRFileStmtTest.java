@@ -6,6 +6,8 @@ import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
 import interpreter.model.exp.ValueExp;
 import interpreter.model.stmt.AssignStmt;
+import interpreter.model.stmt.IStmt;
+import interpreter.model.stmt.IfStmt;
 import interpreter.model.stmt.NopStmt;
 import interpreter.model.value.IntValue;
 import interpreter.model.value.StringValue;
@@ -67,6 +69,11 @@ public class OpenRFileStmtTest {
         new OpenRFileStmt(new ValueExp(name)).execute(state);
         assertThrows(StatementException.class,
                 () -> new OpenRFileStmt(new ValueExp(name)).execute(state));
+    }
+
+    @Test
+    void createsNoNewThread() throws MyException {
+        assertTrue(new OpenRFileStmt(new ValueExp(name)).execute(state).isEmpty());
     }
 
 }

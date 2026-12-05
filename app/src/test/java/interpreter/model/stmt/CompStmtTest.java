@@ -13,6 +13,8 @@ import interpreter.model.value.IntValue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.annotation.processing.Completion;
+
 class CompStmtTest {
     private PrgState state;
 
@@ -61,5 +63,10 @@ class CompStmtTest {
     void toStringShowsBothStatements() {
         assertEquals("(print(1); print(2))",
                 new CompStmt(printNum(1), printNum(2)).toString());
+    }
+
+    @Test
+    void createsNoNewThread() throws MyException {
+        assertTrue(new CompStmt(printNum(1), printNum(2)).execute(state).isEmpty());
     }
 }

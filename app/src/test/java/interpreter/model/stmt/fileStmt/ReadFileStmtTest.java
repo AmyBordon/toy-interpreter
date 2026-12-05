@@ -127,4 +127,9 @@ public class ReadFileStmtTest {
         assertEquals(new IntValue(7), state.getSymTable().lookup("n"));
     }
 
+    @Test
+    void createsNoNewThread() throws MyException {
+        openFileAndDeclareN();
+        assertTrue(new ReadFileStmt(file(), "n").execute(state).isEmpty());
+    }
 }

@@ -6,12 +6,12 @@ import interpreter.model.adt.MyList;
 import interpreter.model.adt.MyStack;
 import interpreter.model.exp.ValueExp;
 import interpreter.model.exp.VarExp;
+import interpreter.model.type.IntType;
 import interpreter.model.value.IntValue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 class PrintStmtTest {
     private PrgState state;
@@ -46,5 +46,11 @@ class PrintStmtTest {
     void printOfUndefinedVariableThrows() {
         assertThrows(MyException.class,
                 () -> new PrintStmt(new VarExp("x")).execute(state));
+    }
+
+
+    @Test
+    void createsNoNewThread() throws MyException {
+        assertTrue(new PrintStmt(new ValueExp(new IntValue(1))).execute(state).isEmpty());
     }
 }

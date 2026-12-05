@@ -67,5 +67,13 @@ public class WhileStmtTest {
                 state.getExeStack().pop().execute(state));
     }
 
+    @Test
+    void createsNoNewThreadWhenTheConditionIsTrue() throws MyException {
+        assertTrue(new WhileStmt(bool(true), printNum(1)).execute(state).isEmpty());
+    }
 
+    @Test
+    void createsNoNewThreadWhenTheConditionIsFalse() throws MyException {
+        assertTrue(new WhileStmt(bool(false), printNum(1)).execute(state).isEmpty());
+    }
 }

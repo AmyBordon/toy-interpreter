@@ -59,4 +59,10 @@ class IfStmtTest {
         var stmt = new IfStmt(new ValueExp(new IntValue(5)), new NopStmt(), new NopStmt());
         assertThrows(StatementException.class, () -> stmt.execute(state));
     }
+
+    @Test
+    void createsNoNewThread() throws MyException {
+        IStmt thenS = printNum(1), elseS = printNum(2);
+        assertTrue(new IfStmt(bool(true), thenS, elseS).execute(state).isEmpty());
+    }
 }

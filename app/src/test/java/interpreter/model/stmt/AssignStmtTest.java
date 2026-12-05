@@ -112,4 +112,10 @@ class AssignStmtTest {
     void toStringShowsAssignment() {
         assertEquals("v = 2", new AssignStmt("v", num(2)).toString());
     }
+
+    @Test
+    void createsNoNewThread() throws MyException {
+        state.getSymTable().put("v", new IntValue(0));
+        assertTrue(new AssignStmt("v", num(2)).execute(state).isEmpty());
+    }
 }

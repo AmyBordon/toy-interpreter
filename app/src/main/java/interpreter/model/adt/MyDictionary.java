@@ -1,6 +1,7 @@
 package interpreter.model.adt;
 import interpreter.exceptions.ADTException;
 
+import java.util.Dictionary;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -39,5 +40,12 @@ public class MyDictionary<K,V> implements IDictionary<K,V> {
     @Override
     public Map<K, V> toMap() {
         return Map.copyOf(map);
+    }
+
+    @Override
+    public  IDictionary<K, V> copy(){
+       MyDictionary<K, V> new_dict = new MyDictionary<K, V>();
+        map.forEach((key, value) -> new_dict.put(key, value));
+       return new_dict;
     }
 }

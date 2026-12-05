@@ -6,7 +6,7 @@ import java.util.Optional;
 
 public record CompStmt(IStmt first, IStmt second) implements IStmt { // S1
     @Override
-    public Optional<Object> execute(PrgState state) {
+    public Optional<PrgState> execute(PrgState state) {
         state.getExeStack().push(second);
         state.getExeStack().push(first);
         return Optional.empty();

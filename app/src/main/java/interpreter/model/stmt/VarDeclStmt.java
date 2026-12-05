@@ -8,7 +8,7 @@ import java.util.Optional;
 
 public record VarDeclStmt(String name, IType type) implements IStmt{
     @Override
-    public Optional<Object> execute(PrgState state) throws MyException{
+    public Optional<PrgState> execute(PrgState state) throws MyException{
         var symTable = state.getSymTable();
         if (symTable.isDefined(name))
             throw  new StatementException("variable " + name + " is already declared");

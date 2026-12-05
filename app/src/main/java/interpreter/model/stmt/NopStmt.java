@@ -6,7 +6,7 @@ import java.util.Optional;
 
 public record NopStmt() implements IStmt {
     @Override
-    public Optional<Object> execute(PrgState state) {
+    public Optional<PrgState> execute(PrgState state) {
         return Optional.empty();
     }
 

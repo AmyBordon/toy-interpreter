@@ -11,7 +11,7 @@ import java.util.Optional;
 
 public record WriteHeapStmt(String varName, IExp exp) implements IStmt{
     @Override
-    public Optional<Object> execute(PrgState state) throws MyException {
+    public Optional<PrgState> execute(PrgState state) throws MyException {
         var symTable = state.getSymTable();
 
         if (!symTable.isDefined(varName))

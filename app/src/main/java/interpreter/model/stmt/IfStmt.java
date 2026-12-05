@@ -10,7 +10,7 @@ import java.util.Optional;
 
 public record IfStmt(IExp cond, IStmt thenS, IStmt elseS) implements IStmt{
     @Override
-    public Optional<Object> execute(PrgState state) throws MyException {
+    public Optional<PrgState> execute(PrgState state) throws MyException {
         var value = cond.eval(state.getSymTable(), state.getHeap());
 
         if (!(value instanceof BoolValue))

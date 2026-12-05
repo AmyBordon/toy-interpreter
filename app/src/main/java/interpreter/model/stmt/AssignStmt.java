@@ -9,7 +9,7 @@ import java.util.Optional;
 
 public record AssignStmt(String id, IExp exp) implements IStmt {
     @Override
-    public Optional<Object> execute(PrgState state) throws MyException {
+    public Optional<PrgState> execute(PrgState state) throws MyException {
         var symTable = state.getSymTable();
         if (!symTable.isDefined(id))
             throw new StatementException("variable " + id + " was not declared");

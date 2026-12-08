@@ -39,7 +39,6 @@ class GarbageCollectorTest {
             1, num(20), 2, ref(1), 3, num(99), 4, refToRef(2),
             5, ref(3), 6, num(30), 7, refToRef(5));
 
-    // ---------- getAddrFromSymTable ----------
 
     @Test
     void addressesOfTheReferencesInTheSymTableAreCollected() {
@@ -65,7 +64,6 @@ class GarbageCollectorTest {
         assertTrue(GarbageCollector.getAddrFromSymTable(List.of()).isEmpty());
     }
 
-    // ---------- reachableAddresses ----------
 
     @Test
     void rootsWithoutReferencesInTheHeapAreTheirOwnClosure() {
@@ -139,8 +137,6 @@ class GarbageCollectorTest {
         assertEquals(Set.of(4, 6), roots);
     }
 
-    // ---------- unsafeGarbageCollector ----------
-
     @Test
     void theUnsafeCollectorKeepsOnlyTheAddressesOfTheSymTable() {
         Set<Integer> roots = GarbageCollector.getAddrFromSymTable(ex9SymTable);
@@ -160,7 +156,6 @@ class GarbageCollectorTest {
         assertFalse(kept.containsKey(1));
     }
 
-    // ---------- safeGarbageCollector ----------
 
     @Test
     void theSafeCollectorKeepsTheLocationsReachableThroughTheHeap() {

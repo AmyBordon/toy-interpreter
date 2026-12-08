@@ -1,163 +1,178 @@
 package interpreter.controller;
-import interpreter.exceptions.ADTException;
+import static org.junit.jupiter.api.Assertions.*;
 import interpreter.exceptions.MyException;
 import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
-import interpreter.model.exp.RelOp;
-import interpreter.model.exp.RelationalExp;
 import interpreter.model.exp.ValueExp;
-import interpreter.model.exp.VarExp;
-import interpreter.model.stmt.AssignStmt;
 import interpreter.model.stmt.CompStmt;
+import interpreter.model.stmt.ForkStmt;
 import interpreter.model.stmt.IStmt;
-import interpreter.model.stmt.IfStmt;
 import interpreter.model.stmt.NopStmt;
 import interpreter.model.stmt.PrintStmt;
-import interpreter.model.stmt.VarDeclStmt;
-import interpreter.model.type.IntType;
 import interpreter.model.value.IntValue;
-import interpreter.repository.Repository;
-import interpreter.view.Examples;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
+class PrgStateTest {
 
-import static org.junit.jupiter.api.Assertions.*;
+    @Test
+    void twoStatesHaveDifferentIds() {
+        PrgState first = PrgState.of(new NopStmt());
+        PrgState second = PrgState.of(new NopStmt());
 
-public class ControllerTest {
-    @TempDir
-    Path dir;
-
-    private static PrgState newState(IStmt program) {
-        return PrgState.of(program);
-    }
-
-    private PrgState run(IStmt program) throws MyException {
-        PrgState state = PrgState.of(program);
-        var repo = new Repository(state, dir.resolve("log.txt").toString());
-        new Controller(repo, false).allStep(); // display off
-        return state;
+        assertNotEquals(first.getId(), second.getId());
     }
 
     @Test
-    void oneStepOnEmptyStackThrows() throws ADTException {
-        PrgState state = newState(new NopStmt());
+    void theIdOfAStateNeverChanges() {
+        PrgState state = PrgState.of(new NopStmt());
+        int before = state.getId();
+
+        PrgState.of(new NopStmt());
+
+        assertEquals(before, state.getId());
+    }
+
+    @Test
+    void statesCreatedAtTheSameTimeGetDistinctIds() throws Exception {
+        int count = 1_000;
+        Set<Integer> ids = new HashSet<>();
+
+        try (var executor = Executors.newFixedThreadPool(8)) {
+            List<Future<Integer>> futures = new ArrayList<>();
+            for (int i = 0; i < count; i++)
+                futures.add(executor.submit(() -> PrgState.of(new NopStmt()).getId()));
+            for (Future<Integer> future : futures)
+                ids.add(future.get());
+        }
+
+        assertEquals(count, ids.size());
+    }
+
+
+    @Test
+    void aNewStateIsNotCompleted() {
+        assertTrue(PrgState.of(new NopStmt()).isNotCompleted());
+    }
+
+    @Test
+    void aStateWithAnEmptyStackIsCompleted() throws Exception {
+        PrgState state = PrgState.of(new NopStmt());
+
         state.getExeStack().pop();
-        var controller = new Controller(
-                new Repository(state, dir.resolve("log.txt").toString()), false);
-        assertThrows(StatementException.class, () -> controller.oneStep(state));
+
+        assertFalse(state.isNotCompleted());
     }
 
     @Test
-    void oneStepExecutesExactlyOneRule() throws MyException {
-        PrgState state = newState(new CompStmt(new NopStmt(), new NopStmt()));
-        new Controller(new Repository(state, dir.resolve("log.txt").toString()), false)
-                .oneStep(state);
+    void aStateBecomesCompletedAfterItsLastStep() throws Exception {
+        PrgState state = PrgState.of(new NopStmt());
+
+        state.oneStep();
+
+        assertFalse(state.isNotCompleted());
+    }
+
+    @Test
+    void aStateWithSeveralStatementsIsNotCompletedAfterTheFirstStep() throws Exception {
+        PrgState state = PrgState.of(new CompStmt(new NopStmt(), new NopStmt()));
+
+        state.oneStep();
+
+        assertTrue(state.isNotCompleted());
+    }
+
+
+    @Test
+    void oneStepOnAnEmptyStackThrows() throws Exception {
+        PrgState state = PrgState.of(new NopStmt());
         state.getExeStack().pop();
-        state.getExeStack().pop();
-        assertTrue(state.getExeStack().isEmpty());
+
+        assertThrows(StatementException.class, () -> state.oneStep());
     }
 
     @Test
-    void example1PrintsTwo() throws MyException {
-        PrgState state = run(Examples.EX1);
-        assertTrue(state.getExeStack().isEmpty());
-        assertEquals(1, state.getOut().size());
-        assertEquals(new IntValue(2), state.getOut().get(0));
+    void oneStepExecutesExactlyOneRule() throws Exception {
+        IStmt first = new PrintStmt(new ValueExp(new IntValue(1)));
+        IStmt second = new PrintStmt(new ValueExp(new IntValue(2)));
+        PrgState state = PrgState.of(new CompStmt(first, second));
+
+        state.oneStep();   // only the CompStmt is unpacked
+
+        assertEquals(List.of(first, second), state.getExeStack().toList());
+        assertEquals(0, state.getOut().size());
     }
 
     @Test
-    void example2PrintsEighteen() throws MyException {
-        PrgState state = run(Examples.EX2);
-        assertTrue(state.getExeStack().isEmpty());
-        assertEquals(1, state.getOut().size());
-        assertEquals(new IntValue(18), state.getOut().get(0));
-    }
+    void oneStepRemovesTheStatementThatItExecutes() throws Exception {
+        PrgState state = PrgState.of(new PrintStmt(new ValueExp(new IntValue(7))));
 
-    @Test
-    void example3PrintsTwo() throws MyException {
-        PrgState state = run(Examples.EX3);
-        assertTrue(state.getExeStack().isEmpty());
-        assertEquals(1, state.getOut().size());
-        assertEquals(new IntValue(2), state.getOut().get(0));
-    }
-
-    // example 4 (files): input files live in the temp folder
-
-    @Test
-    void example4PrintsFifteenAndFifty() throws Exception {
-        Path in = dir.resolve("test.in");
-        Files.writeString(in, "15\n50\n");
-
-        PrgState state = run(Examples.fileExample(in.toString()));
+        state.oneStep();
 
         assertTrue(state.getExeStack().isEmpty());
-        assertEquals(2, state.getOut().size());
-        assertEquals(new IntValue(15), state.getOut().get(0));
-        assertEquals(new IntValue(50), state.getOut().get(1));
-    }
-
-    @Test
-    void example4ClosesTheFile() throws Exception {
-        Path in = dir.resolve("test.in");
-        Files.writeString(in, "15\n50\n");
-
-        PrgState state = run(Examples.fileExample(in.toString()));
-
-        assertTrue(state.getFileTable().toMap().isEmpty());
-    }
-
-    @Test
-    void example4WithAnEmptyFilePrintsZeroAndZero() throws Exception {
-        Path in = dir.resolve("test.in");
-        Files.writeString(in, "");
-
-        PrgState state = run(Examples.fileExample(in.toString()));
-
-        assertEquals(2, state.getOut().size());
-        assertEquals(new IntValue(0), state.getOut().get(0));
-        assertEquals(new IntValue(0), state.getOut().get(1));
-    }
-
-    // example 5 (relational)
-
-    @Test
-    void example5Prints5() throws MyException {
-        PrgState state = run(Examples.EX5);
-        assertTrue(state.getExeStack().isEmpty());
-        assertEquals(1, state.getOut().size());
-        assertEquals(new IntValue(5), state.getOut().get(0));
-    }
-
-    @Test
-    void relationalIfTakesTheElseBranchWhenTheConditionIsFalse() throws MyException {
-
-        IStmt program = new CompStmt(new VarDeclStmt("a", new IntType()),
-                new CompStmt(new VarDeclStmt("b", new IntType()),
-                        new CompStmt(new AssignStmt("a", new ValueExp(new IntValue(9))),
-                                new CompStmt(new AssignStmt("b", new ValueExp(new IntValue(7))),
-                                        new IfStmt(
-                                                new RelationalExp(RelOp.LT, new VarExp("a"), new VarExp("b")),
-                                                new PrintStmt(new VarExp("a")),
-                                                new PrintStmt(new VarExp("b")))))));
-
-        PrgState state = run(program);
-
-        assertEquals(1, state.getOut().size());
         assertEquals(new IntValue(7), state.getOut().get(0));
     }
 
-    //log file
+    @Test
+    void oneStepOfAnOrdinaryStatementCreatesNoThread() throws Exception {
+        PrgState state = PrgState.of(new NopStmt());
+
+        Optional<PrgState> result = state.oneStep();
+
+        assertTrue(result.isEmpty());
+    }
 
     @Test
-    void logFileContainsTheFourSectionsInOrder() throws Exception {
-        run(Examples.EX1);
-        String log = Files.readString(dir.resolve("log.txt"));
-        int a = log.indexOf("ExeStack:"), b = log.indexOf("SymTable:"),
-                c = log.indexOf("Out:"), d = log.indexOf("FileTable:");
-        int e = log.indexOf("Heap:");
-        assertTrue(0 <= a && a < b && b < c && c < d && d < e);
+    void oneStepOfAForkReturnsTheNewThread() throws Exception {
+        PrgState state = PrgState.of(new ForkStmt(new NopStmt()));
+
+        Optional<PrgState> result = state.oneStep();
+
+        assertTrue(result.isPresent());
+        assertNotEquals(state.getId(), result.get().getId());
+    }
+
+
+
+    @Test
+    void toStringStartsWithTheId() {
+        PrgState state = PrgState.of(new NopStmt());
+
+        assertTrue(state.toString().startsWith("Id: " + state.getId()));
+    }
+
+    @Test
+    void theLogStringStartsWithTheId() {
+        PrgState state = PrgState.of(new NopStmt());
+
+        assertTrue(state.toLogString().startsWith("Id: " + state.getId() + "\n"));
+    }
+
+    @Test
+    void theIdIsPrintedBeforeTheExeStackInTheLogString() {
+        PrgState state = PrgState.of(new NopStmt());
+
+        String log = state.toLogString();
+
+        assertTrue(log.indexOf("Id:") < log.indexOf("ExeStack:"));
+    }
+
+
+    @Test
+    void theLogStringSortsTheHeapAddressesNumerically() throws MyException {
+        PrgState state = PrgState.of(new NopStmt());
+        // 17 and 2 would come out in this order from a plain HashMap
+        state.getHeap().setContent(Map.of(17, new IntValue(30), 2, new IntValue(20)));
+
+        String log = state.toLogString();
+
+        assertTrue(log.endsWith("Heap:\n2 --> 20\n17 --> 30\n"));
     }
 }

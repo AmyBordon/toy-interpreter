@@ -5,6 +5,7 @@ import interpreter.model.value.IValue;
 import java.util.Map;
 
 public interface IHeap {
+
     int allocate(IValue value);
     IValue get(int address) throws ADTException;
     void update(int address, IValue value) throws ADTException;

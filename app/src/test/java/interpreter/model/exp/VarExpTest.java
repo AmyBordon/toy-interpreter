@@ -3,10 +3,13 @@ package interpreter.model.exp;
 import static org.junit.jupiter.api.Assertions.*;
 
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.adt.IDictionary;
 import interpreter.model.adt.IHeap;
 import interpreter.model.adt.MyDictionary;
 import interpreter.model.adt.MyHeap;
+import interpreter.model.type.BoolType;
+import interpreter.model.type.IType;
 import interpreter.model.value.IValue;
 import interpreter.model.value.IntValue;
 import org.junit.jupiter.api.Test;
@@ -35,5 +38,20 @@ class VarExpTest {
     @Test
     void toStringPrintsTheVariableName() {
         assertEquals("x", new VarExp("x").toString());
+    }
+
+    @Test
+    void typeCheckGivesTheDeclaredType() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("x", new BoolType());
+
+        assertEquals(new BoolType(), new VarExp("x").typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnUndeclaredVariable() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertThrows(TypeCheckException.class, () -> new VarExp("x").typecheck(env));
     }
 }

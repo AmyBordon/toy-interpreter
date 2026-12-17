@@ -2,10 +2,13 @@ package interpreter.model.exp;
 
 import interpreter.exceptions.ExpressionException;
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.adt.IDictionary;
 import interpreter.model.adt.IHeap;
 import interpreter.model.adt.MyDictionary;
 import interpreter.model.adt.MyHeap;
+import interpreter.model.type.BoolType;
+import interpreter.model.type.IType;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IValue;
 import interpreter.model.value.IntValue;
@@ -115,5 +118,29 @@ public class RelationalExpTest {
         IExp e = new RelationalExp(RelOp.LT, num(1), bool(true));
         var ex = assertThrows(ExpressionException.class, () -> e.eval(symTable, heap));
         assertEquals("second operand is not an integer", ex.getMessage());
+    }
+
+
+    @Test
+    void typeCheckOfTwoIntegersIsBool() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertEquals(new BoolType(), new RelationalExp(RelOp.LT, num(1), num(2)).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsABooleanAsFirstOperand() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertThrows(TypeCheckException.class,
+                () -> new RelationalExp(RelOp.LT, bool(true), num(1)).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsABooleanAsSecondOperand() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertThrows(TypeCheckException.class,
+                () -> new RelationalExp(RelOp.LT, num(1), bool(true)).typecheck(env));
     }
 }

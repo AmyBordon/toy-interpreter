@@ -2,18 +2,15 @@ package interpreter.model.stmt;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import interpreter.exceptions.ADTException;
-import interpreter.exceptions.ExpressionException;
-import interpreter.exceptions.MyException;
-import interpreter.exceptions.StatementException;
+import interpreter.exceptions.*;
 import interpreter.model.PrgState;
+import interpreter.model.adt.IDictionary;
 import interpreter.model.adt.MyDictionary;
 import interpreter.model.adt.MyList;
 import interpreter.model.adt.MyStack;
-import interpreter.model.exp.ArithExp;
-import interpreter.model.exp.ArithOp;
-import interpreter.model.exp.ValueExp;
-import interpreter.model.exp.VarExp;
+import interpreter.model.exp.*;
+import interpreter.model.type.IType;
+import interpreter.model.type.IntType;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IntValue;
 import org.junit.jupiter.api.BeforeEach;
@@ -117,5 +114,41 @@ class AssignStmtTest {
     void createsNoNewThread() throws MyException {
         state.getSymTable().put("v", new IntValue(0));
         assertTrue(new AssignStmt("v", num(2)).execute(state).isEmpty());
+    }
+
+    //typechecker
+    @Test
+    void typeCheckAcceptsAnAssignmentOfTheSameType() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("v", new IntType());
+
+        assertDoesNotThrow(() -> new AssignStmt("v", new ValueExp(new IntValue(2))).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnAssignmentOfTheWrongType() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("v", new IntType());
+
+        assertThrows(TypeCheckException.class,
+                () -> new AssignStmt("v", new ValueExp(new BoolValue(true))).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnUndeclaredVariable() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertThrows(TypeCheckException.class,
+                () -> new AssignStmt("x", new ValueExp(new IntValue(1))).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnIllTypedExpression() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("v", new IntType());
+        IExp illTyped = new ArithExp(ArithOp.ADD,
+                new ValueExp(new BoolValue(true)), new ValueExp(new IntValue(1)));
+
+        assertThrows(TypeCheckException.class, () -> new AssignStmt("v", illTyped).typecheck(env));
     }
 }

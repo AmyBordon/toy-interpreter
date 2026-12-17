@@ -199,12 +199,12 @@ class GarbageCollectorTest {
     void theSafeCollectorRemovesAWholeChainOfGarbage() {
         Map<Integer, IValue> kept = GarbageCollector.safeGarbageCollector(Set.of(4, 6), chainHeap);
 
-        assertEquals(Set.of(1, 2, 4, 6), kept.keySet());   // 7 -> 5 -> 3 is gone
+        assertEquals(Set.of(1, 2, 4, 6), kept.keySet());
     }
 
     @Test
     void theSafeCollectorRemovesGarbageThatPointsToItself() {
-        // two locations that refer to each other but are not reachable from any variable
+
         Map<Integer, IValue> heap = Map.of(1, num(5), 10, ref(11), 11, ref(10));
 
         Map<Integer, IValue> kept = GarbageCollector.safeGarbageCollector(Set.of(1), heap);
@@ -233,5 +233,37 @@ class GarbageCollectorTest {
         Map<Integer, IValue> kept = GarbageCollector.safeGarbageCollector(Set.of(2), heap);
 
         assertEquals(heap, kept);
+    }
+
+    @Test
+    void aLocationHeldOnlyByTheChildThreadIsKept() {
+        Map<Integer, IValue> threadsHeap = Map.of(1, num(20), 2, num(30), 3, num(40));
+
+        Set<Integer> roots = GarbageCollector.getAddrFromSymTable(List.of(ref(1), ref(2)));
+
+        Map<Integer, IValue> kept = GarbageCollector.safeGarbageCollector(roots, threadsHeap);
+
+        assertEquals(Set.of(1, 2), kept.keySet());
+    }
+
+    @Test
+    void withTheRootsOfOnlyOneThreadTheLocationOfTheOtherIsLost() {
+        Map<Integer, IValue> threadsHeap = Map.of(1, num(20), 2, num(30));
+        Set<Integer> rootsOfTheMainThread = GarbageCollector.getAddrFromSymTable(List.of(ref(1)));
+
+        Map<Integer, IValue> kept = GarbageCollector.safeGarbageCollector(rootsOfTheMainThread, threadsHeap);
+
+        assertFalse(kept.containsKey(2));
+    }
+
+    @Test
+    void aChainThatStartsInTheChildThreadIsKept() {
+
+        Map<Integer, IValue> threadsHeap = Map.of(1, num(20), 5, ref(6), 6, num(7));
+        Set<Integer> roots = GarbageCollector.getAddrFromSymTable(List.of(ref(1), ref(5)));
+
+        Map<Integer, IValue> kept = GarbageCollector.safeGarbageCollector(roots, threadsHeap);
+
+        assertEquals(Set.of(1, 5, 6), kept.keySet());
     }
 }

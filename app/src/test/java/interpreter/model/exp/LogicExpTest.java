@@ -4,10 +4,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import interpreter.exceptions.ExpressionException;
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.adt.IDictionary;
 import interpreter.model.adt.IHeap;
 import interpreter.model.adt.MyDictionary;
 import interpreter.model.adt.MyHeap;
+import interpreter.model.type.BoolType;
+import interpreter.model.type.IType;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IValue;
 import interpreter.model.value.IntValue;
@@ -83,5 +86,29 @@ class LogicExpTest {
     void toStringShowsTheExpressionInfix() {
         IExp e = new LogicExp(LogicOp.AND, bool(true), bool(false));
         assertEquals("(true and false)", e.toString());
+    }
+
+
+    @Test
+    void typeCheckOfTwoBooleansIsBool() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertEquals(new BoolType(), new LogicExp(LogicOp.AND, bool(true), bool(false)).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnIntegerAsFirstOperand() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertThrows(TypeCheckException.class,
+                () -> new LogicExp(LogicOp.AND, num(1), bool(true)).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnIntegerAsSecondOperand() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertThrows(TypeCheckException.class,
+                () -> new LogicExp(LogicOp.OR, bool(true), num(1)).typecheck(env));
     }
 }

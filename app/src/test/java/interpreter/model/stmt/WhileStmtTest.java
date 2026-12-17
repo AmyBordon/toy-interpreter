@@ -3,14 +3,19 @@ package interpreter.model.stmt;
 import interpreter.exceptions.ADTException;
 import interpreter.exceptions.MyException;
 import interpreter.exceptions.StatementException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.PrgState;
-import interpreter.model.exp.IExp;
-import interpreter.model.exp.ValueExp;
-import interpreter.model.exp.VarExp;
+import interpreter.model.adt.IDictionary;
+import interpreter.model.adt.MyDictionary;
+import interpreter.model.exp.*;
+import interpreter.model.type.IType;
+import interpreter.model.type.IntType;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IntValue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -75,5 +80,68 @@ public class WhileStmtTest {
     @Test
     void createsNoNewThreadWhenTheConditionIsFalse() throws MyException {
         assertTrue(new WhileStmt(bool(false), printNum(1)).execute(state).isEmpty());
+    }
+
+    //typechecker
+
+    @Test
+    void typeCheckAcceptsAWellTypedLoop() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("v", new IntType());
+        var loop = new WhileStmt(
+                new RelationalExp(RelOp.GT, new VarExp("v"), new ValueExp(new IntValue(0))),
+                new PrintStmt(new VarExp("v")));
+
+        assertDoesNotThrow(() -> loop.typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAConditionThatIsNotABoolean() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("v", new IntType());
+        var loop = new WhileStmt(new VarExp("v"), new PrintStmt(new VarExp("v")));
+
+        assertThrows(TypeCheckException.class, () -> loop.typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnUndeclaredVariableInTheCondition() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        var loop = new WhileStmt(new VarExp("missing"), new NopStmt());
+
+        assertThrows(TypeCheckException.class, () -> loop.typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnIllTypedBody() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("v", new IntType());
+        var loop = new WhileStmt(new ValueExp(new BoolValue(true)),
+                new AssignStmt("v", new ValueExp(new BoolValue(true))));
+
+        assertThrows(TypeCheckException.class, () -> loop.typecheck(env));
+    }
+
+    @Test
+    void aVariableDeclaredInTheBodyIsUnknownAfterTheLoop() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        IStmt program = new CompStmt(
+                new WhileStmt(new ValueExp(new BoolValue(true)),
+                        new VarDeclStmt("x", new IntType())),
+                new PrintStmt(new VarExp("x")));
+
+        assertThrows(TypeCheckException.class, () -> program.typecheck(env));
+    }
+
+    @Test
+    void theEnvironmentAfterTheLoopHasTheSameVariablesAsBefore() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("v", new IntType());
+        var loop = new WhileStmt(new ValueExp(new BoolValue(true)),
+                new VarDeclStmt("x", new IntType()));
+
+        loop.typecheck(env);
+
+        assertEquals(Map.of("v", new IntType()), env.toMap());
     }
 }

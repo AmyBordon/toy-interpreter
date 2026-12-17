@@ -3,9 +3,13 @@ package interpreter.model.stmt.fileStmt;
 import interpreter.exceptions.ADTException;
 import interpreter.exceptions.MyException;
 import interpreter.exceptions.StatementException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.PrgState;
+import interpreter.model.adt.IDictionary;
+import interpreter.model.adt.MyDictionary;
 import interpreter.model.exp.ValueExp;
 import interpreter.model.stmt.NopStmt;
+import interpreter.model.type.IType;
 import interpreter.model.value.IntValue;
 import interpreter.model.value.StringValue;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,6 +82,22 @@ public class CloseRFileStmtTest {
     void createsNoNewThread() throws MyException {
         new OpenRFileStmt(file()).execute(state);
         assertTrue(new CloseRFileStmt(file()).execute(state).isEmpty());
+    }
+
+    //typechecker
+    @Test
+    void typeCheckAcceptsAStringExpression() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertDoesNotThrow(() -> new CloseRFileStmt(new ValueExp(new StringValue("f"))).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnExpressionThatIsNotAString() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertThrows(TypeCheckException.class,
+                () -> new CloseRFileStmt(new ValueExp(new IntValue(5))).typecheck(env));
     }
 
 }

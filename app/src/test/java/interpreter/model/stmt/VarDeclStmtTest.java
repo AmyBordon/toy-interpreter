@@ -1,16 +1,22 @@
 package interpreter.model.stmt;
 import interpreter.exceptions.MyException;
 import interpreter.exceptions.StatementException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.PrgState;
+import interpreter.model.adt.IDictionary;
 import interpreter.model.adt.MyDictionary;
 import interpreter.model.adt.MyList;
 import interpreter.model.adt.MyStack;
 import interpreter.model.type.BoolType;
+import interpreter.model.type.IType;
 import interpreter.model.type.IntType;
+import interpreter.model.type.RefType;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IntValue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -45,5 +51,25 @@ class VarDeclStmtTest {
     @Test
     void createsNoNewThread() throws MyException {
         assertTrue(new VarDeclStmt("v",  new IntType()).execute(state).isEmpty());
+    }
+
+    //typechecker
+
+    @Test
+    void typeCheckAddsTheVariableToTheEnvironment() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        new VarDeclStmt("v", new RefType(new IntType())).typecheck(env);
+
+        assertEquals(Map.of("v", new RefType(new IntType())), env.toMap());
+    }
+
+    @Test
+    void typeCheckRejectsASecondDeclaration() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        new VarDeclStmt("v", new IntType()).typecheck(env);
+
+        assertThrows(TypeCheckException.class,
+                () -> new VarDeclStmt("v", new BoolType()).typecheck(env));
     }
 }

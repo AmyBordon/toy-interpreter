@@ -3,7 +3,10 @@ package interpreter.model.stmt;
 import static org.junit.jupiter.api.Assertions.*;
 import interpreter.exceptions.MyException;
 import interpreter.exceptions.StatementException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.PrgState;
+import interpreter.model.adt.IDictionary;
+import interpreter.model.adt.MyDictionary;
 import interpreter.model.exp.ArithExp;
 import interpreter.model.exp.ArithOp;
 import interpreter.model.exp.IExp;
@@ -12,7 +15,9 @@ import interpreter.model.exp.ValueExp;
 import interpreter.model.exp.VarExp;
 import interpreter.model.stmt.fileStmt.CloseRFileStmt;
 import interpreter.model.stmt.fileStmt.OpenRFileStmt;
+import interpreter.model.type.IType;
 import interpreter.model.type.IntType;
+import interpreter.model.type.RefType;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IntValue;
 import interpreter.model.value.RefValue;
@@ -144,5 +149,41 @@ class WriteHeapStmtTest {
     @Test
     void createsNoNewThread() throws MyException {
         assertTrue(new WriteHeapStmt("v", num(30)).execute(state).isEmpty());
+    }
+
+    //typechecker
+
+    @Test
+    void typeCheckAcceptsAValueOfTheInnerType() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("v", new RefType(new IntType()));
+
+        assertDoesNotThrow(() -> new WriteHeapStmt("v", new ValueExp(new IntValue(30))).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAValueOfTheWrongType() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("v", new RefType(new IntType()));
+
+        assertThrows(TypeCheckException.class,
+                () -> new WriteHeapStmt("v", new ValueExp(new BoolValue(true))).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAVariableThatIsNotAReference() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("x", new IntType());
+
+        assertThrows(TypeCheckException.class,
+                () -> new WriteHeapStmt("x", new ValueExp(new IntValue(5))).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnUndeclaredVariable() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertThrows(TypeCheckException.class,
+                () -> new WriteHeapStmt("v", new ValueExp(new IntValue(5))).typecheck(env));
     }
 }

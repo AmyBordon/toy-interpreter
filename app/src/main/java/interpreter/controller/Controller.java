@@ -33,21 +33,24 @@ public class Controller {
     }
 
     void oneStepForAllPrg(List<PrgState> prgList) throws MyException, InterruptedException {
-        for (PrgState prg : prgList) repo.logPrgStateExec(prg); // before the step
+        for (PrgState prg : prgList) repo.logPrgStateExec(prg);
+
         List<Callable<Optional<PrgState>>> callList = prgList.stream()
                 .map(p -> (Callable<Optional<PrgState>>) p::oneStep)
                 .toList();
+
         List<PrgState> newPrgList = new ArrayList<>();
         for (Future<Optional<PrgState>> future : executor.invokeAll(callList)) {
             try {
                 future.get().ifPresent(newPrgList::add); // a new thread?
-            } catch (ExecutionException e) { // a statement failed
+            } catch (ExecutionException e) {
                 if (e.getCause() instanceof MyException me) throw me;
                 throw new MyException("unexpected error: " + e.getCause());
             }
         }
-        prgList.addAll(newPrgList); // the new threads
-        for (PrgState prg : prgList) repo.logPrgStateExec(prg); // after the step
+        prgList.addAll(newPrgList);
+
+        for (PrgState prg : prgList) repo.logPrgStateExec(prg);
         repo.setPrgList(prgList);
     }
 
@@ -56,12 +59,12 @@ public class Controller {
         try {
             List<PrgState> prgList = removeCompletedPrg(repo.getPrgList());
             while (!prgList.isEmpty()) {
-                collectGarbage(prgList); // section 2.7
+                collectGarbage(prgList);
                 oneStepForAllPrg(prgList);
                 prgList = removeCompletedPrg(repo.getPrgList());
             }
         } finally {
-            executor.shutdownNow(); // also after an error
+            executor.shutdownNow();
         }
     }
 

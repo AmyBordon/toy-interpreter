@@ -4,10 +4,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import interpreter.exceptions.ExpressionException;
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.adt.IDictionary;
 import interpreter.model.adt.IHeap;
 import interpreter.model.adt.MyDictionary;
 import interpreter.model.adt.MyHeap;
+import interpreter.model.type.IType;
 import interpreter.model.type.IntType;
 import interpreter.model.type.RefType;
 import interpreter.model.value.IValue;
@@ -102,5 +104,25 @@ class ReadHeapExpTest {
         assertEquals("rH(v)", new ReadHeapExp(new VarExp("v")).toString());
         assertEquals("rH(rH(a))",
                 new ReadHeapExp(new ReadHeapExp(new VarExp("a"))).toString());
+    }
+
+
+
+    @Test
+    void typeCheckGivesTheInnerTypeOfTheReference() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("v", new RefType(new IntType()));
+        env.put("a", new RefType(new RefType(new IntType())));
+
+        assertEquals(new IntType(), new ReadHeapExp(new VarExp("v")).typecheck(env));
+        assertEquals(new RefType(new IntType()), new ReadHeapExp(new VarExp("a")).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnExpressionThatIsNotAReference() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("x", new IntType());
+
+        assertThrows(TypeCheckException.class, () -> new ReadHeapExp(new VarExp("x")).typecheck(env));
     }
 }

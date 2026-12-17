@@ -3,9 +3,15 @@ package interpreter.model.stmt.fileStmt;
 import interpreter.exceptions.ADTException;
 import interpreter.exceptions.MyException;
 import interpreter.exceptions.StatementException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.PrgState;
+import interpreter.model.adt.IDictionary;
+import interpreter.model.adt.MyDictionary;
 import interpreter.model.exp.ValueExp;
 import interpreter.model.stmt.NopStmt;
+import interpreter.model.type.BoolType;
+import interpreter.model.type.IType;
+import interpreter.model.type.IntType;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IntValue;
 import interpreter.model.value.StringValue;
@@ -131,5 +137,41 @@ public class ReadFileStmtTest {
     void createsNoNewThread() throws MyException {
         openFileAndDeclareN();
         assertTrue(new ReadFileStmt(file(), "n").execute(state).isEmpty());
+    }
+
+    //typechecker
+
+    @Test
+    void typeCheckAcceptsAStringExpressionAndAnIntVariable() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("n", new IntType());
+
+        assertDoesNotThrow(() -> new ReadFileStmt(new ValueExp(new StringValue("f")), "n").typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAVariableThatIsNotAnInt() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("n", new BoolType());
+
+        assertThrows(TypeCheckException.class,
+                () -> new ReadFileStmt(new ValueExp(new StringValue("f")), "n").typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnUndeclaredVariable() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertThrows(TypeCheckException.class,
+                () -> new ReadFileStmt(new ValueExp(new StringValue("f")), "n").typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnExpressionThatIsNotAString() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("n", new IntType());
+
+        assertThrows(TypeCheckException.class,
+                () -> new ReadFileStmt(new ValueExp(new IntValue(5)), "n").typecheck(env));
     }
 }

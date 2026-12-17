@@ -4,11 +4,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import interpreter.exceptions.ADTException;
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.PrgState;
+import interpreter.model.adt.IDictionary;
 import interpreter.model.adt.MyDictionary;
 import interpreter.model.adt.MyList;
 import interpreter.model.adt.MyStack;
 import interpreter.model.exp.ValueExp;
+import interpreter.model.type.IType;
+import interpreter.model.type.IntType;
+import interpreter.model.value.BoolValue;
 import interpreter.model.value.IntValue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,5 +73,33 @@ class CompStmtTest {
     @Test
     void createsNoNewThread() throws MyException {
         assertTrue(new CompStmt(printNum(1), printNum(2)).execute(state).isEmpty());
+    }
+
+    //typechecker
+    @Test
+    void typeCheckSeesTheDeclarationsOfTheFirstStatementInTheSecond() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        var stmt = new CompStmt(new VarDeclStmt("v", new IntType()),
+                new AssignStmt("v", new ValueExp(new IntValue(1))));
+
+        assertDoesNotThrow(() -> stmt.typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAVariableUsedBeforeItsDeclaration() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        var stmt = new CompStmt(new AssignStmt("v", new ValueExp(new IntValue(1))),
+                new VarDeclStmt("v", new IntType()));
+
+        assertThrows(TypeCheckException.class, () -> stmt.typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnIllTypedSecondStatement() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        var stmt = new CompStmt(new VarDeclStmt("v", new IntType()),
+                new AssignStmt("v", new ValueExp(new BoolValue(true))));
+
+        assertThrows(TypeCheckException.class, () -> stmt.typecheck(env));
     }
 }

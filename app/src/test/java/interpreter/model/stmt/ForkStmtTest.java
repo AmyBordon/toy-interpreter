@@ -3,10 +3,15 @@ package interpreter.model.stmt;
 import static org.junit.jupiter.api.Assertions.*;
 
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.PrgState;
+import interpreter.model.adt.IDictionary;
+import interpreter.model.adt.MyDictionary;
 import interpreter.model.exp.ValueExp;
 import interpreter.model.exp.VarExp;
+import interpreter.model.type.IType;
 import interpreter.model.type.IntType;
+import interpreter.model.value.BoolValue;
 import interpreter.model.value.IntValue;
 import interpreter.model.value.RefValue;
 import java.util.List;
@@ -189,5 +194,34 @@ class ForkStmtTest {
     @Test
     void toStringShowsTheStatementInForkForm() {
         assertEquals("fork(nop)", new ForkStmt(new NopStmt()).toString());
+    }
+
+
+    //typechecker
+    @Test
+    void typeCheckAcceptsAWellTypedBodyThatUsesTheOuterVariables() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("v", new IntType());
+
+        assertDoesNotThrow(() -> new ForkStmt(new AssignStmt("v", new ValueExp(new IntValue(1)))).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsAnIllTypedBody() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        env.put("v", new IntType());
+
+        assertThrows(TypeCheckException.class,
+                () -> new ForkStmt(new AssignStmt("v", new ValueExp(new BoolValue(true)))).typecheck(env));
+    }
+
+    @Test
+    void aVariableDeclaredInTheForkIsUnknownAfterIt() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+        IStmt program = new CompStmt(
+                new ForkStmt(new VarDeclStmt("w", new IntType())),
+                new PrintStmt(new VarExp("w")));
+
+        assertThrows(TypeCheckException.class, () -> program.typecheck(env));
     }
 }

@@ -51,27 +51,27 @@ public class ProgramViewController {
 
     public void setController(Controller controller) {
         this.controller = controller;
-        refresh();
+        controller.addChangeListener(this::refresh);
+        refresh();   // the initial state
     }
 
     @FXML
     private void handleRunOneStep() {
         try {
-            controller.runOneRound(); // one step of every thread + GC
+            controller.runOneRound();
         } catch (MyException e) {
             runButton.setDisable(true);
             new Alert(Alert.AlertType.ERROR, "Execution error: " + e.getMessage()).showAndWait();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        refresh();
         if (controller.isFinished() && !runButton.isDisabled()) {
             runButton.setDisable(true);
             controller.shutdown();
             new Alert(Alert.AlertType.INFORMATION, "The program has finished.").showAndWait();
-
         }
     }
+
 
     private void refresh() {
         List<PrgState> states = controller.getPrgList();

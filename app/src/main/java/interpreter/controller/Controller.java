@@ -52,6 +52,9 @@ public class Controller {
 
         for (PrgState prg : prgList) repo.logPrgStateExec(prg);
         repo.setPrgList(prgList);
+
+        repo.setPrgList(prgList);
+        listeners.forEach(Runnable::run);
     }
 
     public void allStep() throws MyException, InterruptedException {
@@ -93,6 +96,7 @@ public class Controller {
             throw e;
         }
     }
+
     public boolean isFinished() {
         return removeCompletedPrg(repo.getPrgList()).isEmpty();
     }
@@ -105,4 +109,9 @@ public class Controller {
         }
     }
 
+    private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
+
+    public void addChangeListener(Runnable listener) {
+        listeners.add(listener);
+    }
 }

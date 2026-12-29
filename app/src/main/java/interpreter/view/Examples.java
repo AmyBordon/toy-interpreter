@@ -13,6 +13,8 @@ import interpreter.model.value.BoolValue;
 import interpreter.model.value.IntValue;
 import interpreter.model.value.StringValue;
 
+import java.util.List;
+
 public final class Examples {
     private Examples() {
     }
@@ -158,5 +160,20 @@ public final class Examples {
     public static final IStmt EX14 = new CompStmt(new VarDeclStmt("v", new IntType()),
             new CompStmt(new AssignStmt("v", new ValueExp(new BoolValue(Boolean.TRUE))),
                     new PrintStmt(new VarExp("v"))));
+
+    //int a; string f; f = "test.in"; openRFile(f); readFile(a, f); print(a);
+    public static final IStmt EX15 = new CompStmt(new VarDeclStmt("a", new IntType()),
+            new CompStmt(new VarDeclStmt("f", new StringType()),
+                    new CompStmt(new AssignStmt("f", new ValueExp(new StringValue("test.in"))),
+                            new CompStmt(new OpenRFileStmt(new VarExp("f")),
+                                    new CompStmt(new ReadFileStmt(new VarExp("a"), "f"),
+                                            new PrintStmt(new VarExp("a")))))));
+
+    public static List<IStmt> all(){
+        return  List.of(Examples.EX1, Examples.EX2, Examples.EX3,
+                Examples.EX4, Examples.EX5, Examples.EX6, Examples.EX7,
+                Examples.EX8, Examples.EX9, Examples.EX10, Examples.EX11,  Examples.EX12,
+                Examples.EX13, Examples.EX14,  Examples.EX15);
+    }
 
 }

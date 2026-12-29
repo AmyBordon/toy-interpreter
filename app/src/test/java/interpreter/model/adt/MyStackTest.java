@@ -64,4 +64,12 @@ public class MyStackTest {
         assertEquals(2, stack.pop());
         assertEquals(1, stack.pop());
     }
+
+    @Test
+    void toListReturnsTheTopOfTheStackFirst() {
+        stack.push(1);
+        stack.push(2);
+
+        assertEquals(List.of(2, 1), stack.toList());
+    }
 }

@@ -3,8 +3,7 @@ package interpreter.model.adt;
 import interpreter.exceptions.ADTException;
 import interpreter.model.value.IValue;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 public class MyHeap implements IHeap {
     private Map<Integer, IValue> heap = new HashMap<>();

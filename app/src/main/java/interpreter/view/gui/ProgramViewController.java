@@ -79,7 +79,7 @@ public class ProgramViewController {
         Integer selected = prgStateIds.getSelectionModel().getSelectedItem();
         prgStateIds.getItems().setAll(states.stream().map(PrgState::getId).toList());
         if (!states.isEmpty()) {
-            PrgState any = states.getFirst(); // Heap, Out, FileTable are shared
+            PrgState any = states.getFirst();
             heap.getItems().setAll(any.getHeap().getContent().entrySet());
             out.getItems().setAll(strings(any.getOut().toList()));
             fileTable.getItems().setAll(strings(any.getFileTable().toMap().keySet()));
@@ -88,6 +88,7 @@ public class ProgramViewController {
             prgStateIds.getSelectionModel().select(selected);
         else
             prgStateIds.getSelectionModel().selectFirst();
+        showState(prgStateIds.getSelectionModel().getSelectedItem());   // new
     }
 
     private void showState(Integer id) {

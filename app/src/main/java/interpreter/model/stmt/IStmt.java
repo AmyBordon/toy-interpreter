@@ -10,7 +10,7 @@ public interface IStmt {
     Optional<PrgState> execute(PrgState state) throws MyException;
 
     IDictionary<String, IType> typecheck(IDictionary<String, IType> typeEnv)
-            throws MyException; //new
+            throws MyException;
 
 }
 

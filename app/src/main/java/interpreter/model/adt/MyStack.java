@@ -15,9 +15,7 @@ public class MyStack<T> implements IStack<T> {
     @Override public String toString() { return stack.toString(); }
 
     public synchronized List<T> toList() {
-        List<T> list = new ArrayList<>(stack);
-        Collections.reverse(list);
-        return list;
+        return new ArrayList<>(stack);
     }
 
 }

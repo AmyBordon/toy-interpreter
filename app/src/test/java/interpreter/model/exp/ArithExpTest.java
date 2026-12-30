@@ -2,10 +2,13 @@ package interpreter.model.exp;
 import static org.junit.jupiter.api.Assertions.*;
 import interpreter.exceptions.ExpressionException;
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.adt.IDictionary;
 import interpreter.model.adt.IHeap;
 import interpreter.model.adt.MyDictionary;
 import interpreter.model.adt.MyHeap;
+import interpreter.model.type.IType;
+import interpreter.model.type.IntType;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IValue;
 import interpreter.model.value.IntValue;
@@ -92,5 +95,30 @@ class ArithExpTest {
         IExp e = new ArithExp(ArithOp.ADD, num(2),
                 new ArithExp(ArithOp.MUL, num(3), num(5)));
         assertEquals("(2 + (3 * 5))", e.toString());
+    }
+
+
+
+    @Test
+    void typeCheckOfTwoIntegersIsInt() throws MyException {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertEquals(new IntType(), new ArithExp(ArithOp.ADD, num(1), num(2)).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsABooleanAsFirstOperand() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertThrows(TypeCheckException.class,
+                () -> new ArithExp(ArithOp.ADD, bool(true), num(1)).typecheck(env));
+    }
+
+    @Test
+    void typeCheckRejectsABooleanAsSecondOperand() {
+        IDictionary<String, IType> env = new MyDictionary<>();
+
+        assertThrows(TypeCheckException.class,
+                () -> new ArithExp(ArithOp.ADD, num(1), bool(true)).typecheck(env));
     }
 }

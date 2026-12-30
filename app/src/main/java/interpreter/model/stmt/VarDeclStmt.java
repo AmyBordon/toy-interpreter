@@ -18,7 +18,6 @@ public record VarDeclStmt(String name, IType type) implements IStmt{
         return Optional.empty();
     }
 
-    // VarDeclStmt – the only statement that changes the environment
     public IDictionary<String, IType> typecheck(IDictionary<String, IType> typeEnv)
             throws MyException {
         if (typeEnv.isDefined(name))

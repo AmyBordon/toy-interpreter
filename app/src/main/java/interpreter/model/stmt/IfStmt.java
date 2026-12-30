@@ -29,7 +29,6 @@ public record IfStmt(IExp cond, IStmt thenS, IStmt elseS) implements IStmt{
         return Optional.empty();
     }
 
-    // IfStmt – each branch is checked in a copy of the environment
     public IDictionary<String, IType> typecheck(IDictionary<String, IType> typeEnv)
             throws MyException {
         if (!cond.typecheck(typeEnv).equals(new BoolType()))
@@ -37,7 +36,6 @@ public record IfStmt(IExp cond, IStmt thenS, IStmt elseS) implements IStmt{
         thenS.typecheck(typeEnv.copy());
         elseS.typecheck(typeEnv.copy());
         return typeEnv;
-        //copy() for declared var to not remain after if
     }
 
     @Override

@@ -15,7 +15,7 @@ public record CompStmt(IStmt first, IStmt second) implements IStmt { // S1
         return Optional.empty();
     }
 
-    // CompStmt – the environment after the first statement is used for the second
+
     public IDictionary<String, IType> typecheck(IDictionary<String, IType> typeEnv)
             throws MyException {
         return second.typecheck(first.typecheck(typeEnv));
